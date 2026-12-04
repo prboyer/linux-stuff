@@ -53,6 +53,41 @@ linux-stuff_plex_get_sd_resolution_files () {
     fi
 }
 
+linux-stuff_plex_get_file_resolution () {
+    PLEX_TOKEN="$1"
+
+    MOVIE_LIB_ID=$(curl -s -X GET "http://$2:32400/library/sections?X-Plex-Token=$1" \
+        | xmllint - --xpath "string(//Directory[@type='movie']/@key)")
+
+    # Fetch + parse XML
+    DATA=$(curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | \
+      xmllint --xpath "//Video/Media/@*[name()='videoCodec' or name()='videoResolution' or name()='container'] | //Video/Media/Part/@file" - | \
+      awk -v RS=' videoResolution=' '
+        NR > 1 {
+          match($0, /^"([^"]*)"/, res)
+          match($0, /videoCodec="([^"]*)"/, codec)
+          match($0, /container="([^"]*)"/, cont)
+          match($0, /file="([^"]*)"/, file)
+
+          r = res[1]
+
+          # Numeric sort key
+          if      (r == "4k")   key = 2160
+          else if (r == "1080") key = 1080
+          else if (r == "480")  key = 480
+          else if (r == "sd")   key = 360
+          else                  key = 0
+
+          print key "\t" file[1] "\t" codec[1] "\t" r "\t" cont[1]
+        }
+      ' | sort -k1,1nr | cut -f2-)
+
+    # Print header + sorted data, then columnize
+    {
+      echo -e "FILE\tCODEC\tRESOLUTION\tCONTAINER"
+      echo "$DATA"
+    } | column -t -s $'\t'
+}
 
 linux-stuff_get_video_info(){
     FFPROBE_RESULT=$(ffprobe -v quiet -print_format json -show_streams "$1" | jq '.streams[] | select(.codec_type=="video") | {codec: .codec_name, width: .width, height: .height}')
