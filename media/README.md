@@ -43,7 +43,7 @@
 
 **Media Resolution**
 
-A quick note about media resolutions- when you hear people talk about *1080*, *HD*, *UHD*, *4K*, etc.they are commenting on the height of a given video in pixels. See the diagram below for a visual representation:
+A quick note about media resolutions- when you hear people talk about *1080*, *HD*, *UHD*, *4K*, etc.they are commenting on the height of a given video in pixels. See [the diagram](https://www.winxdvd.com/resource/dvd-resolution-480p.htm) below for a visual representation:
 ![Video Resolutions Diagram](img/dvd-resolution.jpg)
 
 Here's a table to also help try clarify the noise around different resolution shorthand terms and what they're really trying to explain:
