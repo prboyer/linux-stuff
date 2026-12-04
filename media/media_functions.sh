@@ -24,6 +24,10 @@ linux-stuff_get_resolution (){
 }
 
 linux-stuff_plex_get_sd_resolution_files () {
+    # default mode gives a list of movies (with path relative to Plex container volume bind mount) paths that are SD films
+    # supplying 1 for $3 prints a table that contains movie file path,resolution,codec,and container
+    # e.g. linux-stuff_plex_get_sd_resolution_files <plex-token> <server IP> [1]
+
     # https://www.plexopedia.com/plex-media-server/general/plex-token/
     PLEX_TOKEN="$1"
 
@@ -45,7 +49,7 @@ linux-stuff_plex_get_sd_resolution_files () {
   ' | column -t -s $'\t' -N "FILE,CODEC,RESOLUTION,CONTAINER"
 
     else
-        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | xmllint - --xpath "//Video/Media[@videoResolution = 'sd' or @videoResolution = '480']/Part/@file" | sed 's/^\sfile\=//'
+        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | xmllint - --xpath "//Video/Media[@videoResolution = 'sd' or @videoResolution = '480']/Part/@file" | sed 's|^\sfile\=||'
     fi
 }
 
