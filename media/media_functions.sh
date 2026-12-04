@@ -1,3 +1,29 @@
+linux-stuff_rip_dvd () {
+	INPUT=/dev/sr0
+	OUTPUT_DIR=$(realpath "$1")
+
+	if [[ ! -d $OUTPUT_DIR ]]; then
+		echo "Output directory '$OUTPUT_DIR' does not exist";
+		exit 1;
+	fi
+
+	OUTPUT_FILE="$(basename "$OUTPUT_DIR" | sed 's/\s{.*}//g').480p.h265.mp4"
+
+	echo -e "Ripping DVD from $INPUT --> $OUTPUT_DIR/$OUTPUT_FILE"
+
+	HandBrakeCLI -i $INPUT -o $OUTPUT_FILE -e x265_10bit -q 20 --encoder-preset slow --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
+
+}
+
+
+linux-stuff_get_resolution (){
+	INPUT_FILE=$(realpath "$1")
+
+
+
+}
+
+
 linux-stuff_get_video_info(){
     FFPROBE_RESULT=$(ffprobe -v quiet -print_format json -show_streams "$1" | jq '.streams[] | select(.codec_type=="video") | {codec: .codec_name, width: .width, height: .height}')
 
