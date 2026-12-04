@@ -1,30 +1,36 @@
 # Media Server Documentation
-{TOC}
+## Setup
+1. Install the required packages (using `dnf`,`apt` or the package manage for your system)
+    ```bash
+    # List of packages needed by the Linux system
+    PACKAGES=(
+        tmux
+        libdvdcss
+        makemkv
+        mediainfo
+        lsdvd
+        ffmpeg
+        dvdbackup
+        HandBrake
+        vlc
+    );
 
-Install the required packages (using `dnf`,`apt` or the package manage for your system)
-```bash
-# List of packages needed by the Linux system
-PACKAGES=(
-    libdvdcss
-    makemkv
-    mediainfo
-    lsdvd
-    ffmpeg
-    dvdbackup
-    HandBrake
-    vlc
-);
+    # RHEL|Fedora
+    sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
 
-# RHEL|Fedora
-sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+    sudo dnf install -y rpmfusion-free-release-tainted;
 
-sudo dnf install -y rpmfusion-free-release-tainted;
+    sudo dnf install -y $PACKAGES
 
-sudo dnf install -y $PACKAGES
-
-# Debian|Ubuntu
-sudo apt update -y && sudo apt install -y $PACKAGES;
-```
+    # Debian|Ubuntu
+    sudo apt update -y && sudo apt install -y $PACKAGES;
+    ```
+1. Launch a new `tmux` session to run your media commands in so that if your SSH session to the server is disconnected, your running processes are not terminated
+1. In the `tmux` session, import the `media_functions.sh` to your shell via:
+    ```bash
+    source media_functions.sh
+    ```
+    1. Once imported, you can call functions from within the `media_functions.sh` file from your shell
 ## Ripping Media for Plex
 > [!WARNING]
 >
@@ -33,6 +39,28 @@ sudo apt update -y && sudo apt install -y $PACKAGES;
 >This software is intended to assist users in organizing and managing media for personal use. Only use media that you own and are legally permitted to copy, back up, or stream.
 >
 >Do not use this software to obtain, distribute, share, or reproduce copyrighted works without authorization from the copyright holder. The author assumes no responsibility for misuse of this software or for any copyright infringement committed by its users.
+
+
+**Media Resolution**
+
+A quick note about media resolutions- when you hear people talk about *1080*, *HD*, *UHD*, *4K*, etc.they are commenting on the height of a given video in pixels. See the diagram below for a visual representation:
+![Video Resolutions Diagram](img/dvd-resolution.jpg)
+
+Here's a table to also help try clarify the noise around different resolution shorthand terms and what they're really trying to explain:
+
+|Term|Common name|Pixel dimensions (WxH)|Alias|
+|:---|:---|:---|:---|
+|SD|Standard Definition|720 x480|*DVD quality*|
+|HD|High Definition|1280x720|720p|
+|Full HD|Full High Definition|1920x1080|1080p|
+|QHD / Quad HD\*|Quad High Definition|2560x1440|1440p, *2K*|
+|UHD|Ultra High Definition|3840x2160|2160p, *4K*|
+|8K UHD|Eight Thousand|7680x4320|4320p|
+
+*\*Quad HD is not a universal standard — in some contexts it means QHD 1440p, in others it’s used loosely for 4K*
+
+Another consideration (although less relevant in today's era of digital media) is interlaced vs progressive scanned content. This is what the *p* in the different resolutions indicate. Sometimes, you will see content (primarily broadcast television) that is *720i* or, more commonly, *1080i*. These are interlaced video streams and trade off visual integrity for smaller file size / reduced bandwidth. See a visual example below:
+![Interlaced vs Progressive Scanned Conent](img/interlaced-v-progressive.jpg)
 
 > [!TIP]
 > Should you need to check a video file's resolution or encoding, you can use the `linux-stuff_get_video_info()` function in the `media_functions.sh` file. Simply pass the path of the video file to the function and it will return the approximate resolution and codec in JSON format
@@ -60,10 +88,15 @@ Each movie should get a directory created with it's title, year of release, and 
     Big Buck Bunny (2008).1080p.h264.mp4
     ```
     1. **Option 1:** Use `HandBrakeCLI` to rip the disc and encode the file on write
+
+        #### DVDs
         ```bash
         # Ripping discs to H.265 MP4 files
         HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mp4 -e x265 -q 22 --encoder-preset fast --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
+        ```
 
+        #### Blu Rays
+        ```bash
         # Ripping Blu Rays to H.265 MKV files
         HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mkv -f av_mkv -e x265_10bit -q 22 --encoder-preset fast --all-audio -E copy --audio-fallback ac3 --all-subtitles
         ```

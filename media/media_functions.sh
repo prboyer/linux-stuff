@@ -23,6 +23,21 @@ linux-stuff_get_resolution (){
 
 }
 
+linux-stuff_plex_get_sd_resolution_files () {
+    # https://www.plexopedia.com/plex-media-server/general/plex-token/
+    PLEX_TOKEN="$1"
+
+    # https://www.plexopedia.com/plex-media-server/api/server/libraries/
+    MOVIE_LIB_ID=$(curl -s -X GET "http://$2:32400/library/sections?X-Plex-Token=$1" | xmllint --xpath "string(//Directory[@type='movie']/@key)" -)
+
+    # VERBOSE Output:
+    if [[ "$3" -eq 1 ]]; then
+        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | xmllint - --xpath "//Video/Media[@videoResolution = 'sd' or @videoResolution = '480']/@*[name()='videoCodec' or name()='videoResolution' or name()='container'] | //Video/Media/Part/@file" | xargs -n4
+    else
+        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | xmllint - --xpath "//Video/Media[@videoResolution = 'sd' or @videoResolution = '480']/Part/@file" | sed 's/^\sfile\=//'
+    fi
+}
+
 
 linux-stuff_get_video_info(){
     FFPROBE_RESULT=$(ffprobe -v quiet -print_format json -show_streams "$1" | jq '.streams[] | select(.codec_type=="video") | {codec: .codec_name, width: .width, height: .height}')
