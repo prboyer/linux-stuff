@@ -11,7 +11,7 @@ linux-stuff_rip_dvd () {
 
 	echo -e "Ripping DVD from $INPUT --> $OUTPUT_DIR/$OUTPUT_FILE"
 
-	HandBrakeCLI -i $INPUT -o $OUTPUT_FILE -e x265_10bit -q 20 --encoder-preset slow --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
+	HandBrakeCLI -i $INPUT -o "$OUTPUT_FILE" -e x265_10bit -q 20 --encoder-preset slow --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
 
 }
 
