@@ -74,6 +74,7 @@
           type: feed
           url: https://mpl.linkcat.info/client/rss/hitlist/mpl/qf=FORMAT%09Format%09VIDEODISC%09Video+disc&te=ILS&lm=NEWWEEK
           layout: list
+          maxItems: 12
           
 
     
