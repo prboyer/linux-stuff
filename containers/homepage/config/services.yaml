@@ -1,0 +1,80 @@
+---
+# For configuration options and examples, please see:
+# https://gethomepage.dev/configs/services/
+
+- Infrastructure:
+    - Brix mini PC ({{HOMEPAGE_VAR_SERVER_HOSTNAME}}):
+        icon: fedora
+        href: "http://{{HOMEPAGE_VAR_SERVER_IP}}"
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        container: glances
+        widgets:
+          - type: glances
+            url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:61208"
+            metric: info
+            version: 4
+    - Synology DiskStation (prb-fs-1):
+        icon: synology.png
+        widgets:
+          # https://gethomepage.dev/widgets/services/diskstation/
+          - type: diskstation
+            url: "http://{{HOMEPAGE_VAR_SYNOLOGY_IP}}:{{HOMEPAGE_VAR_SYNOLOGY_PORT}}"
+            username: "{{HOMEPAGE_VAR_SYNOLOGY_USER}}"
+            password: "{{HOMEPAGE_VAR_SYNOLOGY_PASS}}"
+    - Tailscale:
+        icon: tailscale.png
+        description: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}} Tailscale client status"
+        widget:
+          type: tailscale
+          deviceid: "{{HOMEPAGE_VAR_TAILSCALE_DEV_ID}}"
+          key: "{{HOMEPAGE_VAR_TAILSCALE_KEY}}"
+    - TDS Fiber:
+        icon: speedtest-tracker.png
+        description: Internet speed test
+        container: speedtest-tracker
+        href: "http://{{HOMEPAGE_VAR_SERVER_IP}}:8080"
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        widget:
+          type: speedtest
+          url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:8080"
+          version: 2
+          key: "{{HOMEPAGE_VAR_SPEEDTEST_API_KEY}}"
+          bitratePrecision: 2
+- Services:
+    - PiHole:
+        icon: pi-hole.png
+        href: "http://{{HOMEPAGE_VAR_SERVER_IP}}:3000/admin"
+        description: DNS-level ad blocking service.
+        # Docker container integration
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        showStats: true
+        container: pihole
+        widgets:
+        - type: pihole
+          version: 6
+          url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:3000"
+          key: "{{HOMEPAGE_VAR_PIHOLE_API_KEY}}"
+
+    - Plex:
+        icon: plex.png
+        href: http://plex.tv
+        description: Media Server
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        showStats: true
+        container: plex
+        # https://gethomepage.dev/widgets/services/plex/
+        widget:
+          type: plex
+          url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:32400"
+          # see https://www.plexopedia.com/plex-media-server/general/plex-token/
+          key: "{{HOMEPAGE_VAR_PLEX_TOKEN}}"
+- Updates:
+    - "Madison Public Library - Videos":
+        widget:
+          type: feed
+          url: https://mpl.linkcat.info/client/rss/hitlist/mpl/qf=FORMAT%09Format%09VIDEODISC%09Video+disc&te=ILS&lm=NEWWEEK
+          layout: list
+          maxItems: 12
+          
+
+    

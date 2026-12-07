@@ -1,3 +1,94 @@
+linux-stuff_rip_dvd () {
+	INPUT=/dev/sr0
+	OUTPUT_DIR=$(realpath "$1")
+
+	if [[ ! -d $OUTPUT_DIR ]]; then
+		echo "Output directory '$OUTPUT_DIR' does not exist";
+		exit 1;
+	fi
+
+	OUTPUT_FILE="$(basename "$OUTPUT_DIR" | sed 's/\s{.*}//g').480p.h265.mp4"
+
+	echo -e "Ripping DVD from $INPUT --> $OUTPUT_DIR/$OUTPUT_FILE"
+
+	HandBrakeCLI -i $INPUT -o "$OUTPUT_FILE" -e x265_10bit -q 20 --encoder-preset slow --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
+
+}
+
+
+linux-stuff_get_resolution (){
+	INPUT_FILE=$(realpath "$1")
+
+
+
+}
+
+linux-stuff_plex_get_sd_resolution_files () {
+    # default mode gives a list of movies (with path relative to Plex container volume bind mount) paths that are SD films
+    # supplying 1 for $3 prints a table that contains movie file path,resolution,codec,and container
+    # e.g. linux-stuff_plex_get_sd_resolution_files <plex-token> <server IP> [1]
+
+    # https://www.plexopedia.com/plex-media-server/general/plex-token/
+    PLEX_TOKEN="$1"
+
+    # https://www.plexopedia.com/plex-media-server/api/server/libraries/
+    MOVIE_LIB_ID=$(curl -s -X GET "http://$2:32400/library/sections?X-Plex-Token=$1" | xmllint - --xpath "string(//Directory[@type='movie']/@key)")
+
+    # VERBOSE Output:
+    if [[ "$3" -eq 1 ]]; then
+        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | \
+  xmllint --xpath "//Video/Media[@videoResolution='sd' or @videoResolution='480']/@*[name()='videoCodec' or name()='videoResolution' or name()='container'] | //Video/Media[@videoResolution='sd' or @videoResolution='480']/Part/@file" - | \
+  awk -v RS=' videoResolution=' '
+    NR > 1 {
+      match($0, /^"([^"]*)"/, res)
+      match($0, /videoCodec="([^"]*)"/, codec)
+      match($0, /container="([^"]*)"/, cont)
+      match($0, /file="([^"]*)"/, file)
+      print file[1] "\t" codec[1] "\t" res[1] "\t" cont[1]
+    }
+  ' | column -t -s $'\t' -N "FILE,CODEC,RESOLUTION,CONTAINER"
+
+    else
+        curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | xmllint - --xpath "//Video/Media[@videoResolution = 'sd' or @videoResolution = '480']/Part/@file" | sed 's|^\sfile\=||'
+    fi
+}
+
+linux-stuff_plex_get_file_resolution () {
+    PLEX_TOKEN="$1"
+
+    MOVIE_LIB_ID=$(curl -s -X GET "http://$2:32400/library/sections?X-Plex-Token=$1" \
+        | xmllint - --xpath "string(//Directory[@type='movie']/@key)")
+
+    # Fetch + parse XML
+    DATA=$(curl -s -X GET "http://$2:32400/library/sections/$MOVIE_LIB_ID/all?X-Plex-Token=$1" | \
+      xmllint --xpath "//Video/Media/@*[name()='videoCodec' or name()='videoResolution' or name()='container'] | //Video/Media/Part/@file" - | \
+      awk -v RS=' videoResolution=' '
+        NR > 1 {
+          match($0, /^"([^"]*)"/, res)
+          match($0, /videoCodec="([^"]*)"/, codec)
+          match($0, /container="([^"]*)"/, cont)
+          match($0, /file="([^"]*)"/, file)
+
+          r = res[1]
+
+          # Numeric sort key
+          if      (r == "4k")   key = 2160
+          else if (r == "1080") key = 1080
+          else if (r == "480")  key = 480
+          else if (r == "sd")   key = 360
+          else                  key = 0
+
+          print key "\t" file[1] "\t" codec[1] "\t" r "\t" cont[1]
+        }
+      ' | sort -k1,1nr | cut -f2-)
+
+    # Print header + sorted data, then columnize
+    {
+      echo -e "FILE\tCODEC\tRESOLUTION\tCONTAINER"
+      echo "$DATA"
+    } | column -t -s $'\t'
+}
+
 linux-stuff_get_video_info(){
     FFPROBE_RESULT=$(ffprobe -v quiet -print_format json -show_streams "$1" | jq '.streams[] | select(.codec_type=="video") | {codec: .codec_name, width: .width, height: .height}')
 
