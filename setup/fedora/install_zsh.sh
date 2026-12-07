@@ -19,6 +19,10 @@ sudo tar -xzf ./NerdFont_Powerlevel10k.tar.gz -C /usr/local/share/fonts/ && sudo
 # Install Powerlevel10k theme
 git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
 
+## Configure Powerlevel10k
+# Set Powerlevel10k as the active theme in the .zshrc file
+sed -i 's|ZSH_THEME=.*$|ZSH_THEME=powerlevel10k/powerlevel10k|' /home/$USER/.zshrc
+
 # Install Z Oxide
 sudo dnf install -y zoxide fzf
 zoxide init zsh >> /home/$USER/.zshrc
