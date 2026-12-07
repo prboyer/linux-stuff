@@ -5,8 +5,3 @@ secrets.env
 # Logs
 *.log
 logs/
-
-# Vim swap files
-*.swp
-*.swo
-
