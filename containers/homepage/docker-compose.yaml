@@ -1,0 +1,29 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - 80:3000
+    volumes:
+      - ./config:/app/config/:z # Make sure your local config directory exists
+      - /var/run/docker.sock:/var/run/docker.sock # (optional) For docker integrations, see alternative methods
+    env_file:
+      - .env
+      - secrets.env   
+    environment:
+      - TZ=America/Chicago
+      - HOMEPAGE_VAR_SERVER_IP=${SERVER_IP}
+      - HOMEPAGE_VAR_SERVER_HOSTNAME=${SERVER_HOSTNAME}
+      - HOMEPAGE_VAR_SERVER_FQDN=${SERVER_FQDN}
+      - HOMEPAGE_ALLOWED_HOSTS=${SERVER_IP}:80,${SERVER_FQDN}:80,${SERVER_IP},${SERVER_FQDN}
+      - PUID=1000
+      - PGID=987
+    security_opt: 
+      - label:disable
+    networks:
+      - homepage
+volumes:
+  config:
+
+networks:
+  homepage:
