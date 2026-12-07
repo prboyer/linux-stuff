@@ -1,2 +1,4 @@
 */secrets.env
+**/*.log
+**/logs/*
 */*.swp
