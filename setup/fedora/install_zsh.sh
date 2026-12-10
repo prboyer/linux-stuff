@@ -1,6 +1,6 @@
 #! /bin/bash
 
-# Install ZSH
+# Install ZSH shell
 sudo dnf install -y zsh
 
 # Copy .zshrc file from .env/
@@ -22,3 +22,6 @@ git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-
 # Install Z Oxide
 sudo dnf install -y zoxide fzf
 zoxide init zsh >> /home/$USER/.zshrc
+
+# Set user's logon shell to ZSH
+sudo usermod --shell /usr/bin/zsh $USER
