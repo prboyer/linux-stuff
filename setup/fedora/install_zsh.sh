@@ -29,3 +29,5 @@ zoxide init zsh >> /home/$USER/.zshrc
 
 # Set user's logon shell to ZSH
 sudo usermod --shell /usr/bin/zsh $USER
+
+echo "ZSH installation complete! Your logon shell has been set to '/usr/bin/zsh'. The next time you log on, you will be prompted to run the Powerlevel10k configuration wizard.";
