@@ -1,10 +1,14 @@
 #! /bin/bash
 
-# Install ZSH
+# Install ZSH shell
 sudo dnf install -y zsh
 
 # Copy .zshrc file from .env/
-cp -f ../../.env/.zshrc /home/$USER/.zshrc
+echo "Copy .zshrc"
+cp -vf ../.zshrc /home/$USER/.zshrc
+if [[ $? == 0 ]]; then
+        echo "success"
+fi
 
 # Install Oh-My-ZSH
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
@@ -26,3 +30,8 @@ sed -i 's|ZSH_THEME=.*$|ZSH_THEME=powerlevel10k/powerlevel10k|' /home/$USER/.zsh
 # Install Z Oxide
 sudo dnf install -y zoxide fzf
 zoxide init zsh >> /home/$USER/.zshrc
+
+# Set user's logon shell to ZSH
+sudo usermod --shell /usr/bin/zsh $USER
+
+echo "ZSH installation complete! Your logon shell has been set to '/usr/bin/zsh'. The next time you log on, you will be prompted to run the Powerlevel10k configuration wizard.";
