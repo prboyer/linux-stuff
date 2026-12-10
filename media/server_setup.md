@@ -31,14 +31,18 @@ These are the steps that were taken to setup the server
     1. Sign out and sign back in to re-apply the group membership change.
 1. Firewall rules.
     ```bash
-  sudo firewall-cmd --zone=FedoraServer --add-port=8123/tcp
+    # ?
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=8123/tcp
 
-# plex
-sudo firewall-cmd --zone=FedoraServer --add-port=32400/tcp
+    # Plex Container
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=32400/tcp
 
-sudo firewall-cmd --zone=FedoraServer --add-port=80/tcp
-  sudo firewall-cmd --zone=FedoraServer --add-port=443/tcp
-  sudo firewall-cmd --zone=FedoraServer --add-port=3000/tcp
+    # Homepage Container
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=80/tcp
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=443/tcp
+
+    # PiHole Container
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=3000/tcp
     ```
 
 # PiHole Widget Setup

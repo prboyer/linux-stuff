@@ -4,7 +4,7 @@
 sudo dnf install -y zsh
 
 # Copy .zshrc file from .env/
-cp -f ../../.env/.zshrc /home/$USER/.zshrc
+cp -f ../.zshrc /home/$USER/.zshrc
 
 # Install Oh-My-ZSH
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
