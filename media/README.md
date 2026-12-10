@@ -106,6 +106,19 @@ Each movie should get a directory created with it's title, year of release, and 
 
         HandBrakeCLI -i /tmp/output.mp4 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mp4 -e x265 -q 22 --encoder-preset fast --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng
         ```
+
+    1. **Option 3:** VLC Media Player GUI
+        1. Launch the VLC Media Player GUI as an X window over an SSH session from `tmux` (initiated using the `-X` parameter, and using `/usr/bin/ssh` instead of `ssh.exe` if on a Windows/WSL client)
+            ```bash
+            vlc 1>/dev/null &
+            ```
+        1. Open the disc in VLC Media Player
+            ![Open Disc in VLC Media Player](img/VLC_open_disc.png)
+        1. In the *Open* menu, select the disc type, enable the _No disc menus_ option, and then click the *Convert* button
+            ![VLC Media Player Open Disc Menu](img/VLC_open_menu_convert.png)
+        1. In the _Convert_ menu, select the _Profile_ and then set the destination file path. Finally click *Start* to begin the rip.
+            ![VLC Media Player Convert Menu](img/VLC_open_menu_convert.png)
+
 1. Some rips (like 4K Blu Rays) can be quite large. If you're not worried about quality loss, you can compress the large video files using `HandBrakeCLI`.
     ```bash
     HandBrakeCLI -i "input.mkv" -o "output.mp4" -f av_mkv -e x265_10bit -q 18 --encoder-preset slow --encoder-profile main10 --all-audio -E copy --audio-fallback ac3 --all-subtitles
