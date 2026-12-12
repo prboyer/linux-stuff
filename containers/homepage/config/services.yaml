@@ -68,6 +68,26 @@
           url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:32400"
           # see https://www.plexopedia.com/plex-media-server/general/plex-token/
           key: "{{HOMEPAGE_VAR_PLEX_TOKEN}}"
+    - Automatic Ripping Machine:
+        icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/automatic-ripping-machine.png
+        href: "http://{{HOMEPAGE_VAR_SERVER_IP}}:8666"
+        description: Automatic DVD/BD ripping service
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        showStats: true
+        container: automatic-ripping-machine
+        widgets:
+        - type: customapi
+          url:  "http://{{HOMEPAGE_VAR_SERVER_IP}}:8666/json?mode=joblist"
+          refreshInterval: 10000
+          mappings:
+            - field: arm_name
+              label: Server
+              format: text
+            - field: success
+              label: API Status
+              format: text
+        - type: iframe
+          src: "http://{{HOMEPAGE_VAR_SERVER_IP}}:8666"
 - Updates:
     - "Madison Public Library - Videos":
         widget:

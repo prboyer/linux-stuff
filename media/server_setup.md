@@ -39,6 +39,9 @@ sudo firewall-cmd --permanent --zone=FedoraServer --add-port=32400/tcp
 sudo firewall-cmd --permanent --zone=FedoraServer --add-port=80/tcp
   sudo firewall-cmd --permanent --zone=FedoraServer --add-port=443/tcp
   sudo firewall-cmd --permanent --zone=FedoraServer --add-port=3000/tcp
+
+  # ARM
+    sudo firewall-cmd --permanent --zone=FedoraServer --add-port=8666/tcp
     ```
 
 # PiHole Widget Setup

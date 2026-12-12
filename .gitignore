@@ -1,1 +1,13 @@
+# Environment & secrets
+secrets.env
+*.env
+
+# Logs
+*.log
+logs/
+
 *.swp
+
+## Containers ##
+/containers/automatic-ripping-machine/arm/*/**
+!/containers/automatic-ripping-machine/arm/config/arm.yaml

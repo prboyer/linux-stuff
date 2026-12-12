@@ -1,7 +1,0 @@
-# Environment & secrets
-secrets.env
-*.env
-
-# Logs
-*.log
-logs/
