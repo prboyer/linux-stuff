@@ -15,6 +15,7 @@ FEDORA_PACKAGES=(
     dos2unix
     ghostscript
     pdfgrep
+    xorg-x11-xauth
 );
 
 sudo dnf install -y "${FEDORA_PACKAGES[@]}"

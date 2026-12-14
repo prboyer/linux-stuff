@@ -1,6 +1,6 @@
 # Environment & secrets
 secrets.env
-*.env
+*/*.env
 
 # Logs
 *.log
