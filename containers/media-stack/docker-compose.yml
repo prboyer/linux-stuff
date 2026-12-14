@@ -1,0 +1,67 @@
+---
+services:
+  automatic-ripping-machine:
+    # image: automaticrippingmachine/automatic-ripping-machine:latest
+    build:
+      dockerfile: .Dockerfile
+    container_name: automatic-ripping-machine
+    env_file:
+      - secrets.env
+    environment:
+      - ARM_UID=1000
+      - ARM_GID=987
+      - TZ=America/Chicago
+    networks:
+      - media-net
+    ports:
+      - "8666:8080"
+    volumes:
+      - ./arm:/home/arm
+      - ./arm/logs:/home/arm/logs
+      - ./arm/media:/home/arm/media
+      - ./arm/config:/etc/arm/config
+    devices:
+      - /dev/sr0:/dev/sr0
+    restart: "always"
+    privileged: true
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=988
+      - TZ=America/Chicago
+    networks:
+      - media-net
+    ports:
+      - "8667:7878"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - config_radarr:/config
+      - /mnt/prb-fs-1/Media:/mnt/prb-fs-1/Media
+      - ./arm/media/completed:/var/arm/media/completed:z
+    restart: unless-stopped
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=987
+      - TZ=America/Chicago
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - config_sonarr:/config
+      - /mnt/prb-fs-1/Media:/mnt/prb-fs-1/Media
+      - ./arm/media/completed:/var/arm/media/completed:z
+    networks:
+      - media-net
+    ports:
+      - "8668:8989"
+    restart: unless-stopped
+##############################
+volumes:
+  config_radarr:
+  config_sonarr:
+networks:
+  media-net:
+    driver: bridge

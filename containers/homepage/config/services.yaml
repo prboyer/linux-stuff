@@ -68,9 +68,35 @@
           url: "http://{{HOMEPAGE_VAR_SERVER_IP}}:32400"
           # see https://www.plexopedia.com/plex-media-server/general/plex-token/
           key: "{{HOMEPAGE_VAR_PLEX_TOKEN}}"
-    - Automatic Ripping Machine:
+
+- Media Stack:
+  - Radarr:
+      icon: radarr.png
+      href: http://{{HOMEPAGE_VAR_SERVER_IP}}:8667
+      description: Movie processing service
+      server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+      showStats: true
+      container: radarr
+      widget:
+        type: radarr
+        url: http://{{HOMEPAGE_VAR_SERVER_IP}}:8667
+        key: {{HOMEPAGE_VAR_RADARR_API}}
+        enableQueue: true # optional, defaults to false
+  - Sonarr:
+        icon: sonarr.png
+        href: http://{{HOMEPAGE_VAR_SERVER_IP}}:8668
+        description: Television processing service
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        showStats: true
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://{{HOMEPAGE_VAR_SERVER_IP}}:8668
+          key: {{HOMEPAGE_VAR_SONARR_API}}
+          enableQueue: true # optional, defaults to false
+  - Automatic Ripping Machine:
         icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/automatic-ripping-machine.png
-        href: "http://{{HOMEPAGE_VAR_SERVER_IP}}:8666"
+        href: http://{{HOMEPAGE_VAR_SERVER_IP}}:8666
         description: Automatic DVD/BD ripping service
         server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
         showStats: true
@@ -95,6 +121,6 @@
           url: https://mpl.linkcat.info/client/rss/hitlist/mpl/qf=FORMAT%09Format%09VIDEODISC%09Video+disc&te=ILS&lm=NEWWEEK
           layout: list
           maxItems: 12
-          
 
-    
+
+

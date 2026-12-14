@@ -1,6 +1,5 @@
 # Environment & secrets
 secrets.env
-*/*.env
 
 # Logs
 *.log
@@ -9,5 +8,5 @@ logs/
 *.swp
 
 ## Containers ##
-/containers/automatic-ripping-machine/arm/*/**
-!/containers/automatic-ripping-machine/arm/config/arm.yaml
+/containers/media-stack/arm/*/**
+!/containers/media-stack/arm/config/arm.yaml

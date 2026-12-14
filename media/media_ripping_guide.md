@@ -49,19 +49,19 @@ Another consideration (although less relevant in today's era of digital media) i
 
 The [Automatic Ripping Machine (A.R.M.) GitHub repository](https://github.com/automatic-ripping-machine/automatic-ripping-machine) provides [instructions for installing via Docker](https://github.com/automatic-ripping-machine/automatic-ripping-machine/wiki/docker). Read these for more details, but my implementation will be summarized here:
 
-1. Create a symbolic link to `../containers/automatic-ripping-machine` in `/srv/docker/` on your server. Make sure that the _docker_ group is granted access to the directory.
+1. Create a symbolic link to `../containers/media-stack` in `/srv/docker/` on your server. Make sure that the _docker_ group is granted access to the directory.
     ```bash
-    ln -s -t /srv/docker/ $(realpath ../containers/automatic-ripping-machine);
-    chgrp -R docker /srv/docker/automatic-ripping-machine;
+    ln -s -t /srv/docker/ $(realpath ../containers/media-stack);
+    chgrp -R docker /srv/docker/media-stack;
     ```
 1. Confirm the host firewall is open on _TCP/8666_
-1. Start the container stack in Docker-Compose
+1. Start just the _automatic-ripping-machine_ service from the _media-stack_ in Docker-Compose
     ```bash
-    docker-compose up -d
+    docker-compose up -d automatic-ripping-machine
     ```
-1. Insert a disc to your disc drive, and the process will begin. The in-progres rip will be saved to `../containers/automatic-ripping-machine/arm/media/raw/`. You can monitor the progress at [http://localhost:8666](http://localhost:8666).
-    1. After the rip is complete, the transcoding process will start (the codec and `HandBrakeCLI` settings are configured in the `../containers/automatic-ripping-machine/arm/config/arm.yaml` file). The in-progress transcoding files are stored in `../containers/automatic-ripping-machine/arm/media/transcode/`.
-    1. The final product (ready for consumption) is saved to `../containers/automatic-ripping-machine/arm/media/completed/`
+1. Insert a disc to your disc drive, and the process will begin. The in-progres rip will be saved to `../containers/media-stack/arm/media/raw/`. You can monitor the progress at [http://localhost:8666](http://localhost:8666).
+    1. After the rip is complete, the transcoding process will start (the codec and `HandBrakeCLI` settings are configured in the `../containers/media-stack/arm/config/arm.yaml` file). The in-progress transcoding files are stored in `../containers/media-stack/arm/media/transcode/`.
+    1. The final product (ready for consumption) is saved to `../containers/media-stack/arm/media/completed/`
 1. When the ripping process is finished, the disc will automatically be ejected from the drive. At this point, you can insert another disc and the process will start over. The container is capable of ripping and transcoding simultaneously and working through a backlog of ripped media so that you may rip many discs to create a queue instead of waiting for each disc to be read and transcoded sequentially.
 
 ## Manual Ripping
@@ -174,3 +174,38 @@ Telvision shows need to be stored with their season and episode numbers for corr
         done
         ```
     1. After the `.mkv` --> `.mp4` conversion is complete, don't forget to go back and delete the `.mkv` files so that you aren't storing duplicate copies of the same content
+
+## \*Arr App Post-Processing
+The _media-stack_ Docker-Compose project is configured with [Radarr](https://radarr.video/) and [Sonarr](https://sonarr.tv/) movie and television media processing/management applications. This will help automate the process of filenaming, metadata gathering, and importing into Plex.
+
+1. Confirm that both applications have started by bringing up the full Docker-Compose project in `../containers/media-stack`:
+```bash
+docker-compose up -d
+```
+
+1. On first start, both Radarr and Sonarr will require you to set and administrator login and password. After doing so, you will also need to obtain the API key for each application (under the _Settings\General\\_ menu) and save them to `../containers/media-stack/secrets.env`
+    ```plaintext
+    RADARR_API_KEY=
+    SONARR_API_KEY=
+    ```
+1. Configure the _Media Management_ settings to ensure that files are named the same way when imported
+    1. Radarr
+        ![Radarr Naming](./img/Radarr_Naming.png)
+        ![Radarr File Management](./img/Radarr_FileManagement.png)
+
+    1. Sonarr
+        ![Sonarr Naming](./img/Sonarr_EpisodeNaming.png)
+
+1. Next you need to configure the existing media library on _prb-fs-1_ within the application. Do this from the _Library Import_ menu
+    1. When importing, you can **disable** the _Monitoring_ option as this is a feature used in conjunction with torrenting
+
+1. Go to the _Settings\Connect_ menu in each applicatino and configure and authenticate a connection to your Plex Media Server
+
+
+### Automatic Import of ARM Transcoded Content
+1. Create a hardlink of the `../containers/media-stack/post_transcode_arr_import.sh` script in the `../containers/media-stack/arm/` directory and ensure that the file is executable
+    ```bash
+    chmod a+x $(realpath ../containers/media-stack/post_transcode_arr_import.sh);
+    ln $(realpath ../containers/media-stack/post_transcode_arr_import.sh) $(realpath ../containers/media-stack/arm/);
+    ```
+1. After a file finishes transcoding, the `post_transcode_arr_import.sh` will execute and import the media to either Radarr/Sonaar and copy the content from the `../containers/media-stack/arm/media/completed/` directory to an appropriate folder on _prb-fs-1_ in the _Media_ NFS share.
