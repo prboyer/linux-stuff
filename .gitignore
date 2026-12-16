@@ -9,4 +9,3 @@ logs/
 
 ## Containers ##
 /containers/media-stack/arm/*/**
-!/containers/media-stack/arm/config/arm.yaml

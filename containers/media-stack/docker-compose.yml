@@ -41,6 +41,12 @@ services:
       - /mnt/prb-fs-1/Media:/mnt/prb-fs-1/Media
       - ./arm/media/completed:/var/arm/media/completed:z
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:7878/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
@@ -58,6 +64,13 @@ services:
     ports:
       - "8668:8989"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:8989/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    
 ##############################
 volumes:
   config_radarr:
