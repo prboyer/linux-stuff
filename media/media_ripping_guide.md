@@ -81,6 +81,11 @@ The [Automatic Ripping Machine (A.R.M.) GitHub repository](https://github.com/au
     1. The final product is saved to `/home/arm/media/completed/` (as seen from inside the container)
 1. When the ripping process is finished, the disc will automatically be ejected from the drive. At this point, you can insert another disc and the process will start over. The container is capable of ripping and transcoding simultaneously and working through a backlog of media so that you may rip many discs to create a queue instead of waiting for each disc to be read and transcoded sequentially.
 
+Test the post-rip script
+```bash
+docker exec -u arm -it <arm_container_name> /bin/bash /etc/arm/config/post_rip.sh "ARM notification" "Public Enemies (2009) rip complete"
+```
+
 ## Manual Ripping
 *But like seriously, why?* Well life is hard, and sometimes things don't rip cleanly/easily.
 
