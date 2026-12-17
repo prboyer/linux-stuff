@@ -211,6 +211,13 @@ The _media-stack_ Docker-Compose project is configured with [Tdarr](https://tdar
         - Health Check Error
         - Review Required
         - Server Update Ready
+#### Tdarr Node
+1. Mount prb-fs-1 NFS Share
+    ```bash
+    echo "192.168.68.70:/volume1/Media /mnt/prb-fs-1/Media  nfs defaults 0 0" | sudo tee -a /etc/fstab
+    ```
+1. Generate a new API key in the Tdarr web UI and set the `apiKey` environment variable value in `../containers/tdarr-node/docker-compose.yaml`
+
 
 ---
 
