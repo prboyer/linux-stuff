@@ -9,3 +9,4 @@ logs/
 
 ## Containers ##
 /containers/media-stack/arm/*/**
+pihole_password.txt
