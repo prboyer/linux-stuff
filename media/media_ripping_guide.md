@@ -45,8 +45,7 @@ Another consideration (although less relevant in today's era of digital media) i
 > - Data Disc -> Make an ISO backup
 > It runs on Linux, it’s completely headless and fully automatic requiring no interaction or manual input to complete its tasks (other than inserting the disk).  Once it completes a rip it ejects the disc for you and you can pop in another one.
 
-**Setup**
-
+### Setup
 The [Automatic Ripping Machine (A.R.M.) GitHub repository](https://github.com/automatic-ripping-machine/automatic-ripping-machine) provides [instructions for installing via Docker](https://github.com/automatic-ripping-machine/automatic-ripping-machine/wiki/docker). Read these for more details, but my implementation will be summarized here:
 
 1. Create a symbolic link to `../containers/media-stack` in `/srv/docker/` on your server. Make sure that the _docker_ group is granted access to the directory.
@@ -55,14 +54,32 @@ The [Automatic Ripping Machine (A.R.M.) GitHub repository](https://github.com/au
     chgrp -R docker /srv/docker/media-stack;
     ```
 1. Confirm the host firewall is open on _TCP/8666_
+1. Configure [Apprise Discord notifications](https://github.com/caronc/apprise/wiki/Notify_discord) in the `../containers/media-stack/arm/config/apprise.yaml` file. More information available at [https://appriseit.com/services/discord/](https://appriseit.com/services/discord/)
+    1. Start by creating a new Discord server (if you don't already have one) and creating a new channel for webhook notifications to land
+    1. Next [enable webhooks on the selected channel](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) by creating a new bot and copying the corresponding webhook URL
+        ![Discord Webhook](img/Discord_ARMWebhookSetup.png)
+    1. Add the webhook configuration to the `../containers/media-stack/arm/config/apprise.yaml` file by specifying the appropriate values for both the `DISCORD_WEBHOOK_ID` and `DISCORD_TOKEN` variables
+        > The webhook will end up looking something like this: `https://discordapp.com/api/webhooks/4174216298/JHMHI8qBe7bk2ZwO5U711o3dV_js`
+        >
+        > This effectively equates to: `https://discordapp.com/api/webhooks/{WebhookID}/{WebhookToken}`
+        >
+        > The last part of the URL you’re given make up the 2 tokens you need to send notifications with. With respect to the above example the tokens are as follows:
+        >
+        > WebhookID is `4174216298`
+        > WebhookToken is `JHMHI8qBe7bk2ZwO5U711o3dV_js`
+
+1. Follow the instructions to [get an OMDB API Key](https://b3n.org/automatic-ripping-machine/#h-get-an-omdb-api-key) and store it in the `OMDB_API_KEY` variable in the `../containers/media-stack/arm/config/arm.yaml` configuration file
+1. Set the `SKIP_TRANSCODE: true` variable in the `../containers/media-stack/arm/config/arm.yaml` configuration file so that ARM **only** rips the disc and lets _Tdarr_ handle the transcoding.
+    > [!TIP]
+    > ARM rips MKVs to `/home/arm/media/completed/` (as seen from inside the container) when `SKIP_TRANSCODE: true` is set.
 1. Start just the _automatic-ripping-machine_ service from the _media-stack_ in Docker-Compose
     ```bash
     docker-compose up -d automatic-ripping-machine
     ```
 1. Insert a disc to your disc drive, and the process will begin. The in-progres rip will be saved to `../containers/media-stack/arm/media/raw/`. You can monitor the progress at [http://localhost:8666](http://localhost:8666).
-    1. After the rip is complete, the transcoding process will start (the codec and `HandBrakeCLI` settings are configured in the `../containers/media-stack/arm/config/arm.yaml` file). The in-progress transcoding files are stored in `../containers/media-stack/arm/media/transcode/`.
-    1. The final product (ready for consumption) is saved to `../containers/media-stack/arm/media/completed/`
-1. When the ripping process is finished, the disc will automatically be ejected from the drive. At this point, you can insert another disc and the process will start over. The container is capable of ripping and transcoding simultaneously and working through a backlog of ripped media so that you may rip many discs to create a queue instead of waiting for each disc to be read and transcoded sequentially.
+    1. ~~After the rip is complete, the transcoding process will start (the codec and `HandBrakeCLI` settings are configured in the `../containers/media-stack/arm/config/arm.yaml` file). The in-progress transcoding files are stored in `../containers/media-stack/arm/media/transcode/`.~~
+    1. The final product is saved to `/home/arm/media/completed/` (as seen from inside the container)
+1. When the ripping process is finished, the disc will automatically be ejected from the drive. At this point, you can insert another disc and the process will start over. The container is capable of ripping and transcoding simultaneously and working through a backlog of media so that you may rip many discs to create a queue instead of waiting for each disc to be read and transcoded sequentially.
 
 ## Manual Ripping
 *But like seriously, why?* Well life is hard, and sometimes things don't rip cleanly/easily.
@@ -86,17 +103,16 @@ Each movie should get a directory created with it's title, year of release, and 
     ```
     1. **Option 1:** Use `HandBrakeCLI` to rip the disc and encode the file on write
 
-        #### DVDs
-        ```bash
-        # Ripping discs to H.265 MP4 files
-        HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mp4 -e x265 -q 22 --encoder-preset fast --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
-        ```
-
-        #### Blu Rays
-        ```bash
-        # Ripping Blu Rays to H.265 MKV files
-        HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mkv -f av_mkv -e x265_10bit -q 22 --encoder-preset fast --all-audio -E copy --audio-fallback ac3 --all-subtitles
-        ```
+        - DVDs
+            ```bash
+            # Ripping discs to H.265 MP4 files
+            HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mp4 -e x265 -q 22 --encoder-preset fast --format av_mp4 --subtitle-lang-list eng --audio-lang-list eng --main-feature
+            ```
+        - Blu Rays
+            ```bash
+            # Ripping Blu Rays to H.265 MKV files
+            HandBrakeCLI -i /dev/sr0 -o ./Big\ \Buck\ Bunny\ \(2008\).1080p.h265.mkv -f av_mkv -e x265_10bit -q 22 --encoder-preset fast --all-audio -E copy --audio-fallback ac3 --all-subtitles
+            ```
     1. **Option 2:** If the `HandBrakeCLI` binary isn't able to rip the disc / is taking too long you can use `makemkvcon` to rip the disc as a `.MKV` file and then encode once the rip is complete.
         ```bash
         makemkvcon mkv dev:/dev/sr0 all /tmp/output.mp4
@@ -175,8 +191,28 @@ Telvision shows need to be stored with their season and episode numbers for corr
         ```
     1. After the `.mkv` --> `.mp4` conversion is complete, don't forget to go back and delete the `.mkv` files so that you aren't storing duplicate copies of the same content
 
-## \*Arr App Post-Processing
-The _media-stack_ Docker-Compose project is configured with [Radarr](https://radarr.video/) and [Sonarr](https://sonarr.tv/) movie and television media processing/management applications. This will help automate the process of filenaming, metadata gathering, and importing into Plex.
+## \*arr App Post-Processing
+The _media-stack_ Docker-Compose project is configured with [Tdarr](https://tdarr.io/) for distributed transcoding; [Radarr](https://radarr.video/) and [Sonarr](https://sonarr.tv/) for movie and television media processing/managements. This will help automate the process of transcoding, file naming and management, metadata gathering, and importing into Plex.
+
+### Tdarr Transcoding
+#### Tdarr Server
+1. Tdarr has a server/worker node architecture. Make sure that the firewall on the server is open on **both** *8265/TCP (web UI)* and *8266/TCP (server)*
+1. Log in to the web UI ([http://localhost:8265](http://localhost8265)) and complete basic setup
+    1. Create a new _Movies_ library
+        1. Set the library _Source_ to the output path for the MKV files created via ARM disc rips: `/mnt/prb-fs-1/Media/.transcode/inbox/movies`
+        1. Set the _Transcode cache_ path to `/mnt/prb-fs-1/Media/.transcode/tmp`
+        1. Set the _Output Folder_ to `/mnt/prb-fs-1/Media/.transcode/outbox/movies`
+    1. On the Tdarr homepage, go to the _Nodes_ section and add atleast 1 CPU for both the _Transcode_ and _Health check_ operations. Without assigning resources, no action will be taken on files identified by Tdarr.
+    1. [Create a Discord webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) and configure it in the Tdarr _Options\Notifications_ menu. Select notifications for:
+        - Node connect/disconnect
+        - Cache Full
+        - Transcode Success
+        - Transcode Error
+        - Health Check Error
+        - Review Required
+        - Server Update Ready
+
+---
 
 1. Confirm that both applications have started by bringing up the full Docker-Compose project in `../containers/media-stack`:
 ```bash
@@ -209,3 +245,4 @@ docker-compose up -d
     ln $(realpath ../containers/media-stack/post_transcode_arr_import.sh) $(realpath ../containers/media-stack/arm/);
     ```
 1. After a file finishes transcoding, the `post_transcode_arr_import.sh` will execute and import the media to either Radarr/Sonaar and copy the content from the `../containers/media-stack/arm/media/completed/` directory to an appropriate folder on _prb-fs-1_ in the _Media_ NFS share.
+

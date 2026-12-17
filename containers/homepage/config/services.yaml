@@ -94,6 +94,18 @@
           url: http://{{HOMEPAGE_VAR_SERVER_IP}}:8668
           key: {{HOMEPAGE_VAR_SONARR_API}}
           enableQueue: true # optional, defaults to false
+  - Tarr:
+        icon: tdarr.png
+        href: http://{{HOMEPAGE_VAR_SERVER_IP}}:8265
+        description: Distributed transcoding service
+        server: "{{HOMEPAGE_VAR_SERVER_HOSTNAME}}"
+        showStats: true
+        container: tdarr
+        widget:
+          type: tdarr
+          url: http://{{HOMEPAGE_VAR_SERVER_IP}}:8265
+          key: {{HOMEPAGE_VAR_TDARR_API}}
+          enableQueue: true # optional, defaults to false
   - Automatic Ripping Machine:
         icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/automatic-ripping-machine.png
         href: http://{{HOMEPAGE_VAR_SERVER_IP}}:8666
