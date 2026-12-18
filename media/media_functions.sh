@@ -111,19 +111,26 @@ linux-stuff_rip_tv_to_disc() {
     mkdir -p "$out_dir"
     echo "Scanning $dvd_dev for titles between ${min_mins} and ${max_mins} minutes..."
 
+    local scan_output
+    scan_output=$(HandBrakeCLI -i "$dvd_dev" --title 0 --scan 2>&1)
+
     local titles=()
-    mapfile -t titles < <(
-        HandBrakeCLI -i "$dvd_dev" --title 0 --scan 2>&1 | awk -v min="$min_mins" -v max="$max_mins" '
+    while IFS= read -r line; do
+        [[ -n "$line" ]] && titles+=("$line")
+    done < <(
+        printf '%s\n' "$scan_output" | awk -v min="$min_mins" -v max="$max_mins" '
             /^\+ title [0-9]+:/ {
-                gsub(/:/, "", $3)
-                t = $3
+                match($0, /[0-9]+/)
+                t = substr($0, RSTART, RLENGTH)
             }
             /duration:/ {
-                split($3, d, ":")
+                match($0, /[0-9]{2}:[0-9]{2}:[0-9]{2}/)
+                dur = substr($0, RSTART, RLENGTH)
+                split(dur, d, ":")
                 mins = (d[1] * 60) + d[2] + (d[3] / 60)
-                if (mins >= min && mins <= max && $3 != prev_dur) {
+                if (mins >= min && mins <= max && dur != prev_dur) {
                     print t
-                    prev_dur = $3
+                    prev_dur = dur
                 }
             }
         '
@@ -131,6 +138,8 @@ linux-stuff_rip_tv_to_disc() {
 
     if [ ${#titles[@]} -eq 0 ]; then
         echo "No titles found matching ${min_mins}-${max_mins} minutes."
+        echo "--- Last 10 lines of HandBrakeCLI scan ---"
+        printf '%s\n' "$scan_output" | tail -n 10
         return 1
     fi
 
@@ -151,4 +160,4 @@ linux-stuff_rip_tv_to_disc() {
 
         ((ep++))
     done
- }
+}
