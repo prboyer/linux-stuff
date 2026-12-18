@@ -6,7 +6,8 @@ BODY="${2:-}"
 LOG_FILE="/home/arm/logs/arr_import.log"
 
 # --- CONFIGURATION ---
-LOCAL_ARM_MEDIA="/home/arm/media/completed"
+LOCAL_ARM_RAW="/home/arm/media/raw"
+LOCAL_ARM_COMPLETED="/home/arm/media/completed"
 
 RADARR_URL="http://radarr:7878"
 # RADARR_API_KEY="YOUR_RADARR_API_KEY"
@@ -52,27 +53,29 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
-# Helper: returns 0 if a folder OR any matching media file exists in the target directory
+# Helper: returns 0 if an exact folder, year-suffixed folder ("Name (...)"), or matching media file exists
 media_exists_in() {
     local base_dir="$1"
     local name="$2"
-    [[ -d "$base_dir/$name" ]] || compgen -G "$base_dir/$name.*" >/dev/null 2>&1
+    [[ -d "$base_dir/$name" ]] \
+        || compgen -G "$base_dir/$name (*)" >/dev/null 2>&1 \
+        || compgen -G "$base_dir/$name.*" >/dev/null 2>&1
 }
 
-# 3. Handle Movies (Radarr)
-if media_exists_in "$LOCAL_ARM_MEDIA/movies" "$MEDIA_NAME"; then
-    log "Matched Movie in '$LOCAL_ARM_MEDIA/movies'. Checking Radarr library for '$RADARR_SEARCH_TERM'..."
 
+add_movie_to_radarr() {
+    log "Checking Radarr library for '$RADARR_SEARCH_TERM'..."
     LOOKUP_JSON=$(curl -sG "$RADARR_URL/api/v3/movie/lookup" \
         -H "Host: localhost:7878" \
         -H "X-Api-Key: $RADARR_API_KEY" \
         --data-urlencode "term=$RADARR_SEARCH_TERM")
 
     FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty')
-
     if [[ -z "$FIRST_MATCH" ]]; then
         log "WARNING: No Radarr match found for '$RADARR_SEARCH_TERM'."
-    else
+        return 1
+    fi
+
         TMDB_ID=$(echo "$FIRST_MATCH" | jq '.tmdbId')
         EXISTING=$(curl -s "$RADARR_URL/api/v3/movie?tmdbId=$TMDB_ID" \
             -H "Host: localhost:7878" \
@@ -86,7 +89,7 @@ if media_exists_in "$LOCAL_ARM_MEDIA/movies" "$MEDIA_NAME"; then
                 '. + {
                     rootFolderPath: $root,
                     qualityProfileId: $qp,
-                    monitored: false,
+                monitored: true,
                     addOptions: { searchForMovie: false }
                 }')
 
@@ -99,22 +102,21 @@ if media_exists_in "$LOCAL_ARM_MEDIA/movies" "$MEDIA_NAME"; then
         else
             log "Movie (TMDB: $TMDB_ID) already exists in Radarr."
         fi
-    fi
+}
 
-# 4. Handle TV Shows (Sonarr)
-elif media_exists_in "$LOCAL_ARM_MEDIA/tv" "$MEDIA_NAME"; then
-    log "Matched TV show in '$LOCAL_ARM_MEDIA/tv'. Checking Sonarr library for '$SONARR_SEARCH_TERM'..."
-
+add_series_to_sonarr() {
+    log "Checking Sonarr library for '$SONARR_SEARCH_TERM'..."
     LOOKUP_JSON=$(curl -sG "$SONARR_URL/api/v3/series/lookup" \
         -H "Host: localhost:8989" \
         -H "X-Api-Key: $SONARR_API_KEY" \
         --data-urlencode "term=$SONARR_SEARCH_TERM")
 
     FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty')
-
     if [[ -z "$FIRST_MATCH" ]]; then
         log "WARNING: No Sonarr match found for '$SONARR_SEARCH_TERM'."
-    else
+        return 1
+    fi
+
         TVDB_ID=$(echo "$FIRST_MATCH" | jq '.tvdbId')
         EXISTING=$(curl -s "$SONARR_URL/api/v3/series?tvdbId=$TVDB_ID" \
             -H "Host: localhost:8989" \
@@ -128,7 +130,7 @@ elif media_exists_in "$LOCAL_ARM_MEDIA/tv" "$MEDIA_NAME"; then
                 '. + {
                     rootFolderPath: $root,
                     qualityProfileId: $qp,
-                    monitored: false,
+                monitored: true,
                     seasonFolder: true,
                     addOptions: { searchForMissingEpisodes: false }
                 }')
@@ -142,8 +144,26 @@ elif media_exists_in "$LOCAL_ARM_MEDIA/tv" "$MEDIA_NAME"; then
         else
             log "Series (TVDB: $TVDB_ID) already exists in Sonarr."
         fi
+}
+
+# 3 & 4. Route based on folder structure across both raw/ and completed/
+if media_exists_in "$LOCAL_ARM_COMPLETED/movies" "$MEDIA_NAME" || media_exists_in "$LOCAL_ARM_RAW/movies" "$MEDIA_NAME"; then
+    log "Matched Movie folder for '$MEDIA_NAME'."
+    add_movie_to_radarr
+
+elif media_exists_in "$LOCAL_ARM_COMPLETED/tv" "$MEDIA_NAME" || media_exists_in "$LOCAL_ARM_RAW/tv" "$MEDIA_NAME" || \
+     media_exists_in "$LOCAL_ARM_COMPLETED/television" "$MEDIA_NAME" || media_exists_in "$LOCAL_ARM_RAW/television" "$MEDIA_NAME"; then
+    log "Matched TV folder for '$MEDIA_NAME'."
+    add_series_to_sonarr
+
+elif media_exists_in "$LOCAL_ARM_RAW" "$MEDIA_NAME" || media_exists_in "$LOCAL_ARM_COMPLETED" "$MEDIA_NAME"; then
+    log "Found '$MEDIA_NAME' in flat ARM directory (no movies/tv subfolder). Detecting type..."
+    if [[ "$RADARR_SEARCH_TERM" =~ \([0-9]{4}\)$ ]]; then
+        add_movie_to_radarr || add_series_to_sonarr
+    else
+        add_series_to_sonarr || add_movie_to_radarr
     fi
 
 else
-    log "ERROR: Could not find '$MEDIA_NAME' (folder or file) in '$LOCAL_ARM_MEDIA/movies' or '$LOCAL_ARM_MEDIA/tv'."
+    log "ERROR: Could not find '$MEDIA_NAME' in '$LOCAL_ARM_RAW' or '$LOCAL_ARM_COMPLETED'."
 fi
