@@ -66,11 +66,6 @@ media_exists_in() {
 add_movie_to_radarr() {
     log "Checking Radarr library for '$RADARR_SEARCH_TERM'..."
 
-    if [[ -z "${RADARR_API_KEY:-}" || "$RADARR_API_KEY" == "YOUR_RADARR_API_KEY" ]]; then
-        log "ERROR: RADARR_API_KEY is unset or still set to placeholder."
-        return 1
-    fi
-
     local http_code
     LOOKUP_JSON=$(curl -sS -w "\n%{http_code}" -G "$RADARR_URL/api/v3/movie/lookup" \
         -H "Host: localhost:7878" \
@@ -129,11 +124,6 @@ add_movie_to_radarr() {
 
 add_series_to_sonarr() {
     log "Checking Sonarr library for '$SONARR_SEARCH_TERM'..."
-
-    if [[ -z "${SONARR_API_KEY:-}" || "$SONARR_API_KEY" == "YOUR_SONARR_API_KEY" ]]; then
-        log "ERROR: SONARR_API_KEY is unset or still set to placeholder."
-        return 1
-    fi
 
     local http_code
     LOOKUP_JSON=$(curl -sS -w "\n%{http_code}" -G "$SONARR_URL/api/v3/series/lookup" \
