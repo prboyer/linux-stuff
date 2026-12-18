@@ -9,12 +9,12 @@ LOG_FILE="/home/arm/logs/arr_import.log"
 LOCAL_ARM_RAW="/home/arm/media/raw"
 LOCAL_ARM_COMPLETED="/home/arm/media/completed"
 
-RADARR_URL="http://radarr:7878"
+RADARR_URL="http://192.168.68.72:8667"
 # RADARR_API_KEY="YOUR_RADARR_API_KEY"
 RADARR_ROOT_FOLDER="/mnt/prb-fs-1/Media/movies"
 RADARR_QUALITY_PROFILE=1                  # Usually 1 = Any (verify via /api/v3/qualityprofile)
 
-SONARR_URL="http://sonarr:8989"
+SONARR_URL="http://192.168.68.72:8668"
 # SONARR_API_KEY="YOUR_SONARR_API_KEY"
 SONARR_ROOT_FOLDER="/mnt/prb-fs-1/Media/television"
 SONARR_QUALITY_PROFILE=1                  # Usually 1 = Any (verify via /api/v3/qualityprofile)
