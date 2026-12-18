@@ -31,3 +31,11 @@
     source media_functions.sh
     ```
     1. Once imported, you can call functions from within the `media_functions.sh` file from your shell
+
+
+
+# Manually send movie to Radarr from Tdarr container via `curl`
+```bash
+curl -X POST -H "Content-Type: application/json" -H "X-Api-Key: $API" -d "{\"name\": \"DownloadedMo
+viesScan\", \"path\" : \"$MOVIE\"}" http://192.168.68.72:8667/api/v3/command
+```
