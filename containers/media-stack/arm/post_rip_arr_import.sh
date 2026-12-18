@@ -65,86 +65,132 @@ media_exists_in() {
 
 add_movie_to_radarr() {
     log "Checking Radarr library for '$RADARR_SEARCH_TERM'..."
-    LOOKUP_JSON=$(curl -sG "$RADARR_URL/api/v3/movie/lookup" \
+
+    if [[ -z "${RADARR_API_KEY:-}" || "$RADARR_API_KEY" == "YOUR_RADARR_API_KEY" ]]; then
+        log "ERROR: RADARR_API_KEY is unset or still set to placeholder."
+        return 1
+    fi
+
+    local http_code
+    LOOKUP_JSON=$(curl -sS -w "\n%{http_code}" -G "$RADARR_URL/api/v3/movie/lookup" \
         -H "Host: localhost:7878" \
         -H "X-Api-Key: $RADARR_API_KEY" \
-        --data-urlencode "term=$RADARR_SEARCH_TERM")
+        --data-urlencode "term=$RADARR_SEARCH_TERM" 2>>"$LOG_FILE") || {
+        log "ERROR: curl failed connecting to Radarr ($RADARR_URL)."
+        return 1
+    }
 
-    FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty')
+    http_code=$(echo "$LOOKUP_JSON" | tail -n1)
+    LOOKUP_JSON=$(echo "$LOOKUP_JSON" | sed '$d')
+
+    if [[ "$http_code" != "200" ]]; then
+        log "ERROR: Radarr lookup returned HTTP $http_code. Response: $LOOKUP_JSON"
+        return 1
+    fi
+
+    FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty' 2>>"$LOG_FILE") || {
+        log "ERROR: Failed to parse Radarr JSON response: $LOOKUP_JSON"
+        return 1
+    }
+
     if [[ -z "$FIRST_MATCH" ]]; then
         log "WARNING: No Radarr match found for '$RADARR_SEARCH_TERM'."
         return 1
     fi
 
-        TMDB_ID=$(echo "$FIRST_MATCH" | jq '.tmdbId')
-        EXISTING=$(curl -s "$RADARR_URL/api/v3/movie?tmdbId=$TMDB_ID" \
-            -H "Host: localhost:7878" \
-            -H "X-Api-Key: $RADARR_API_KEY" | jq 'length')
+    TMDB_ID=$(echo "$FIRST_MATCH" | jq '.tmdbId')
+    EXISTING=$(curl -sS "$RADARR_URL/api/v3/movie?tmdbId=$TMDB_ID" \
+        -H "Host: localhost:7878" \
+        -H "X-Api-Key: $RADARR_API_KEY" | jq 'length')
 
-        if [[ "$EXISTING" -eq 0 ]]; then
-            log "Adding movie (TMDB: $TMDB_ID) to Radarr..."
-            ADD_PAYLOAD=$(echo "$FIRST_MATCH" | jq \
-                --arg root "$RADARR_ROOT_FOLDER" \
-                --argjson qp "$RADARR_QUALITY_PROFILE" \
-                '. + {
-                    rootFolderPath: $root,
-                    qualityProfileId: $qp,
+    if [[ "$EXISTING" -eq 0 ]]; then
+        log "Adding movie (TMDB: $TMDB_ID) to Radarr..."
+        ADD_PAYLOAD=$(echo "$FIRST_MATCH" | jq \
+            --arg root "$RADARR_ROOT_FOLDER" \
+            --argjson qp "$RADARR_QUALITY_PROFILE" \
+            '. + {
+                rootFolderPath: $root,
+                qualityProfileId: $qp,
                 monitored: true,
-                    addOptions: { searchForMovie: false }
-                }')
+                addOptions: { searchForMovie: false }
+            }')
 
-            ADD_RES=$(curl -s -X POST "$RADARR_URL/api/v3/movie" \
-                -H "Host: localhost:7878" \
-                -H "X-Api-Key: $RADARR_API_KEY" \
-                -H "Content-Type: application/json" \
-                -d "$ADD_PAYLOAD")
-            log "Radarr Add Response: $ADD_RES"
-        else
-            log "Movie (TMDB: $TMDB_ID) already exists in Radarr."
-        fi
+        ADD_RES=$(curl -sS -X POST "$RADARR_URL/api/v3/movie" \
+            -H "Host: localhost:7878" \
+            -H "X-Api-Key: $RADARR_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$ADD_PAYLOAD")
+        log "Radarr Add Response: $ADD_RES"
+    else
+        log "Movie (TMDB: $TMDB_ID) already exists in Radarr."
+    fi
 }
+
 
 add_series_to_sonarr() {
     log "Checking Sonarr library for '$SONARR_SEARCH_TERM'..."
-    LOOKUP_JSON=$(curl -sG "$SONARR_URL/api/v3/series/lookup" \
+
+    if [[ -z "${SONARR_API_KEY:-}" || "$SONARR_API_KEY" == "YOUR_SONARR_API_KEY" ]]; then
+        log "ERROR: SONARR_API_KEY is unset or still set to placeholder."
+        return 1
+    fi
+
+    local http_code
+    LOOKUP_JSON=$(curl -sS -w "\n%{http_code}" -G "$SONARR_URL/api/v3/series/lookup" \
         -H "Host: localhost:8989" \
         -H "X-Api-Key: $SONARR_API_KEY" \
-        --data-urlencode "term=$SONARR_SEARCH_TERM")
+        --data-urlencode "term=$SONARR_SEARCH_TERM" 2>>"$LOG_FILE") || {
+        log "ERROR: curl failed connecting to Sonarr ($SONARR_URL)."
+        return 1
+    }
 
-    FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty')
+    http_code=$(echo "$LOOKUP_JSON" | tail -n1)
+    LOOKUP_JSON=$(echo "$LOOKUP_JSON" | sed '$d')
+
+    if [[ "$http_code" != "200" ]]; then
+        log "ERROR: Sonarr lookup returned HTTP $http_code. Response: $LOOKUP_JSON"
+        return 1
+    fi
+
+    FIRST_MATCH=$(echo "$LOOKUP_JSON" | jq '.[0] // empty' 2>>"$LOG_FILE") || {
+        log "ERROR: Failed to parse Sonarr JSON response: $LOOKUP_JSON"
+        return 1
+    }
+
     if [[ -z "$FIRST_MATCH" ]]; then
         log "WARNING: No Sonarr match found for '$SONARR_SEARCH_TERM'."
         return 1
     fi
 
-        TVDB_ID=$(echo "$FIRST_MATCH" | jq '.tvdbId')
-        EXISTING=$(curl -s "$SONARR_URL/api/v3/series?tvdbId=$TVDB_ID" \
-            -H "Host: localhost:8989" \
-            -H "X-Api-Key: $SONARR_API_KEY" | jq 'length')
+    TVDB_ID=$(echo "$FIRST_MATCH" | jq '.tvdbId')
+    EXISTING=$(curl -sS "$SONARR_URL/api/v3/series?tvdbId=$TVDB_ID" \
+        -H "Host: localhost:8989" \
+        -H "X-Api-Key: $SONARR_API_KEY" | jq 'length')
 
-        if [[ "$EXISTING" -eq 0 ]]; then
-            log "Adding series (TVDB: $TVDB_ID) to Sonarr..."
-            ADD_PAYLOAD=$(echo "$FIRST_MATCH" | jq \
-                --arg root "$SONARR_ROOT_FOLDER" \
-                --argjson qp "$SONARR_QUALITY_PROFILE" \
-                '. + {
-                    rootFolderPath: $root,
-                    qualityProfileId: $qp,
+    if [[ "$EXISTING" -eq 0 ]]; then
+        log "Adding series (TVDB: $TVDB_ID) to Sonarr..."
+        ADD_PAYLOAD=$(echo "$FIRST_MATCH" | jq \
+            --arg root "$SONARR_ROOT_FOLDER" \
+            --argjson qp "$SONARR_QUALITY_PROFILE" \
+            '. + {
+                rootFolderPath: $root,
+                qualityProfileId: $qp,
                 monitored: true,
-                    seasonFolder: true,
-                    addOptions: { searchForMissingEpisodes: false }
-                }')
+                seasonFolder: true,
+                addOptions: { searchForMissingEpisodes: false }
+            }')
 
-            ADD_RES=$(curl -s -X POST "$SONARR_URL/api/v3/series" \
-                -H "Host: localhost:8989" \
-                -H "X-Api-Key: $SONARR_API_KEY" \
-                -H "Content-Type: application/json" \
-                -d "$ADD_PAYLOAD")
-            log "Sonarr Add Response: $ADD_RES"
-        else
-            log "Series (TVDB: $TVDB_ID) already exists in Sonarr."
-        fi
+        ADD_RES=$(curl -sS -X POST "$SONARR_URL/api/v3/series" \
+            -H "Host: localhost:8989" \
+            -H "X-Api-Key: $SONARR_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$ADD_PAYLOAD")
+        log "Sonarr Add Response: $ADD_RES"
+    else
+        log "Series (TVDB: $TVDB_ID) already exists in Sonarr."
+    fi
 }
+
 
 # 3 & 4. Route based on folder structure across both raw/ and completed/
 if media_exists_in "$LOCAL_ARM_COMPLETED/movies" "$MEDIA_NAME" || media_exists_in "$LOCAL_ARM_RAW/movies" "$MEDIA_NAME"; then
